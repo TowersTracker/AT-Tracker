@@ -1,0 +1,298 @@
+Put your HTML text here<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TowersTracker — Live Queues & Weather</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-dark: #0d1117;
+  --bg-light: #f5f5f5;
+  --card-dark: #161b29;
+  --card-light: #fff;
+  --primary: #5ab0ff;
+  --accent: #ffd700;
+  --text-dark: #121212;
+  --text-light: #cfd8dc;
+  --success: #2ecc71;
+  --warning: #f39c12;
+  --danger: #e74c3c;
+  --shadow: rgba(0,0,0,0.5);
+  --border-radius: 12px;
+}
+/* Base styles */
+body { background: var(--bg-dark); color: var(--text-light); font-family:'Roboto',sans-serif; margin:0; padding:20px; transition:all 0.3s;}
+body.light { background: var(--bg-light); color: var(--text-dark);}
+.wrap { max-width:1200px; margin:0 auto;}
+h1 { text-align:center; font-family:'Orbitron',sans-serif; font-weight:700; color:var(--primary); font-size:2.5rem; margin-bottom:1rem;}
+.clock,.hours,.last-update { text-align:center; margin-bottom:15px; font-weight:500;}
+.weather { display:flex; justify-content:center; margin-bottom:30px;}
+.weather-card { background: linear-gradient(145deg,#1b2233,#141c29); border-radius:var(--border-radius); padding:20px; width:100%; max-width:600px; box-shadow:0 8px 20px var(--shadow); transition: transform 0.2s, background 0.3s; }
+body.light .weather-card { background:#fff; color:var(--text-dark);}
+.weather-card:hover { transform:translateY(-4px);}
+.weather-card h2 { color:var(--accent); font-family:'Orbitron',sans-serif; margin-bottom:15px; font-size:1.5rem; text-align:center;}
+.weather-details { display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:0.95rem;}
+.weather-details div { padding:8px; border-radius:var(--border-radius); text-align:center; background:#1c2233; transition:background 0.3s;}
+body.light .weather-details div { background:#e0e0e0; color:var(--text-dark);}
+.alert { display:flex; justify-content:space-between; align-items:center; padding:15px; border-radius:var(--border-radius); margin:15px auto; max-width:900px; font-weight:700; transition:all 0.3s; position:relative;}
+.alert button.close { background:none; border:none; color:inherit; font-size:1.2rem; cursor:pointer;}
+.alert.hot { background:#ff8c00; color:#121212;}
+.alert.cold { background:#3498db; color:#fff;}
+.alert.rain { background:#3498db; color:#fff;}
+.alert.wind { background:#f39c12; color:#121212;}
+.alert.storm { background:#e74c3c; color:#fff;}
+.alert.info { background:#3498db; color:#fff;}
+.alert.success { background:#2ecc71; color:#121212;}
+.alert.warning { background:#f39c12; color:#121212;}
+.alert.danger { background:#e74c3c; color:#fff;}
+.filters { text-align:center; margin-bottom:15px;}
+.filters button { margin:0 5px; padding:6px 12px; border-radius:var(--border-radius); border:none; cursor:pointer; font-weight:500; transition:background 0.2s;}
+.filters button.active { background: var(--primary); color:#fff;}
+.filters button:hover { opacity:0.8;}
+.zone { margin-top:25px; font-size:1.2rem; color:var(--accent); border-bottom:2px solid #2c3e50; padding-bottom:6px; font-weight:500;}
+.ride { background: linear-gradient(145deg,#1f2a44,#18203b); margin:10px 0; padding:15px 20px; border-radius:var(--border-radius); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; box-shadow:0 4px 12px var(--shadow); transition: transform 0.3s, background 0.3s; position:relative;}
+body.light .ride { background:#fff; color:var(--text-dark);}
+.ride:hover { transform: translateY(-3px); background:#23304c;}
+body.light .ride:hover { background:#e6e6e6;}
+.ride h2 { margin:0; font-size:1rem; font-weight:500;}
+.badge { padding:0.35rem 0.8rem; border-radius:var(--border-radius); font-weight:700; white-space:pre-line; text-align:center; min-width:75px; transition: all 0.3s; }
+.badge.green { background: var(--success); color:#121212;}
+.badge.amber { background: var(--warning); color:#121212;}
+.badge.red { background: var(--danger); color:#121212;}
+.badge.closed { background:#7f8c8d; color:#121212;}
+.ride-info { position:absolute; top:100%; left:50%; transform:translateX(-50%); background:#141b2a; color:#fff; padding:6px 12px; border-radius:var(--border-radius); white-space:nowrap; display:none; z-index:10; font-size:0.85rem;}
+body.light .ride-info { background:#e0e0e0; color:#121212;}
+.ride:hover .ride-info { display:block;}
+.footer { text-align:center; margin-top:30px; font-size:0.85rem; color:var(--text-light);}
+.toggle-mode { position:fixed; top:20px; right:20px; padding:8px 12px; background: var(--primary); color:#fff; border:none; border-radius:var(--border-radius); cursor:pointer; font-weight:500; z-index:1000;}
+</style>
+</head>
+<body>
+<button class="toggle-mode" id="modeToggle">🌙 Toggle Dark/Light</button>
+<div class="wrap">
+<h1>TowersTracker</h1>
+<div class="clock" id="clock">Loading time…</div>
+<div class="hours" id="hoursDisplay"><strong>Open Hours= Closed </strong> --</div>
+<div class="last-update" id="lastUpdate">Last update: --</div>
+
+<!-- Weather -->
+<div class="weather">
+  <div class="weather-card" id="weather">Loading UK weather…</div>
+</div>
+<div id="weatherAlertContainer"></div>
+
+<!-- Custom Messages -->
+<div id="customMessages"></div>
+
+<!-- Filters -->
+<div class="filters">
+  <button data-filter="all" class="active">All</button>
+  <button data-filter="open">Open</button>
+  <button data-filter="closed">Closed</button>
+  <button data-filter="thrill">Thrill</button>
+  <button data-filter="family">Family</button>
+  <button data-filter="cbeebies">CBeebies</button>
+  <button data-filter="shows">Shows</button>
+  <button data-filter="skyride">Skyride</button>
+  <button data-filter="monorail">Monorail</button>
+</div>
+
+<main id="app" aria-live="polite"></main>
+<div class="footer">Powered by Open-Meteo & Queue-Times API</div>
+</div>
+
+<script>
+// Clock
+const clockEl = document.getElementById('clock');
+function updateClock(){ clockEl.textContent = new Date().toLocaleTimeString(); }
+setInterval(updateClock,1000); updateClock();
+
+// Dark/Light Mode
+document.getElementById('modeToggle').onclick = ()=>{ document.body.classList.toggle('light'); }
+
+// Filters
+const filterButtons = document.querySelectorAll('.filters button');
+let activeFilter = 'all';
+filterButtons.forEach(btn=>{
+  btn.onclick=()=>{
+    filterButtons.forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.filter;
+    renderRides(lastRideData);
+  }
+});
+
+// Ride categories
+const ThrillRides=['Galactica','Nemesis Reborn','Nemesis Sub-Terra','Oblivion','Rita','Spinball Whizzer','TH13TEEN','The Smiler','Toxicator','Wicker Man'];
+const FamilyRides=['Raj’s Bouncy Bottom Burp','Battle Galleons','Cuckoo Cars Driving School','Gangsta Granny: The Ride','Sharkbait Reef by SEA LIFE','The Curse at Alton Manor','The Royal Carousel','Heave Ho','Hex - The Legend of the Towers','Marauder\'s Mayhem','Runaway Mine Train'];
+const CBeebiesRides=['Bugbie-Go-Round','Get Set Go Tree Top Adventure','Go Jetters Vroomster Zoom Ride','In The Night Garden Magical Boat Ride','JoJo & Gran Gran At Home','Justin\'s House Pie-O-Matic Factory','Octonauts Rollercoaster Adventure','Peter Rabbit Hippity Hop'];
+const Shows=['Big Fun Showtime','CBeebies Land Photo Studio','Hey Duggee’s Big Adventure Badge','The Furchester Hotel Live Show'];
+const SkyrideRides=['Skyride to Dark Forest (From Forbidden Valley)','Skyride to Forbidden Valley (from Dark Forest)','Skyride to Forbidden Valley (from Towers St.)','Skyride to Towers St. (From Forbidden Valley)'];
+const TransportRides=['Monorail to Entrance Plaza','Monorail to Hotels & Car Parks'];
+
+// Helpers
+const $ = id => document.getElementById(id);
+const app = $('app');
+function isIn(arr,name){ return arr.includes(name); }
+function getWaitClass(w){ if(w===null||w===undefined) return 'green'; if(w<=29) return 'green'; if(w<=59) return 'amber'; return 'red'; }
+
+// Ride cards
+function rideRow(r){
+  const el = document.createElement('div'); 
+  el.className = 'ride';
+  const title = document.createElement('h2'); title.textContent = r.name;
+  const badge = document.createElement('span'); badge.className = 'badge';
+  if(!r.is_open){ badge.textContent = 'Closed'; badge.classList.add('closed'); } 
+  else{ badge.textContent = `${r.wait_time||0} mins`; badge.classList.add(getWaitClass(r.wait_time)); }
+  const info = document.createElement('div'); info.className='ride-info';
+  info.textContent=`Status: ${r.is_open?'Open':'Closed'}\nWait: ${r.wait_time||0} mins`;
+  el.append(title,badge,info);
+  return el;
+}
+
+function renderZone(title, rides){
+  rides.sort((a,b)=>(a.wait_time||0)-(b.wait_time||0));
+  const filtered = rides.filter(r=>{
+    if(activeFilter==='all') return true;
+    if(activeFilter==='open') return r.is_open;
+    if(activeFilter==='closed') return !r.is_open;
+    if(activeFilter==='thrill') return isIn(ThrillRides,r.name);
+    if(activeFilter==='family') return isIn(FamilyRides,r.name);
+    if(activeFilter==='cbeebies') return isIn(CBeebiesRides,r.name);
+    if(activeFilter==='shows') return isIn(Shows,r.name);
+    if(activeFilter==='skyride') return isIn(SkyrideRides,r.name);
+    if(activeFilter==='monorail') return isIn(TransportRides,r.name);
+    return true;
+  });
+  if(!filtered.length) return;
+  const z = document.createElement('div'); z.className='zone'; z.textContent=title;
+  app.appendChild(z); filtered.forEach(r => app.appendChild(rideRow(r)));
+}
+
+function renderRides(data){
+  if(!data) return;
+  app.innerHTML='';
+  const thrill=[],family=[],cbeebies=[],shows=[],skyride=[],transport=[];
+  data.lands.forEach(land=> land.rides.forEach(r=>{
+    if(isIn(ThrillRides,r.name)) thrill.push(r);
+    else if(isIn(FamilyRides,r.name)) family.push(r);
+    else if(isIn(CBeebiesRides,r.name)) cbeebies.push(r);
+    else if(isIn(Shows,r.name)) shows.push(r);
+    else if(isIn(SkyrideRides,r.name)) skyride.push(r);
+    else if(isIn(TransportRides,r.name)) transport.push(r);
+  }));
+  if(thrill.length) renderZone('Thrills',thrill);
+  if(family.length) renderZone('Family',family);
+  if(cbeebies.length) renderZone('CBeebies',cbeebies);
+  if(shows.length) renderZone('Shows',shows);
+  if(skyride.length) renderZone('Skyride',skyride);
+  if(transport.length) renderZone('Monorail',transport);
+}
+
+// Opening Hours (simple static for demo)
+let todayHours="10:00-16:00";
+function updateParkStatus(){
+  const hoursDisplay=$('hoursDisplay');
+  const now=new Date();
+  const [openStr,closeStr]=todayHours.split("-");
+  const [openH,openM]=openStr.split(":").map(Number);
+  const [closeH,closeM]=closeStr.split(":").map(Number);
+  const openTime=new Date(now); openTime.setHours(openH,openM,0,0);
+  const closeTime=new Date(now); closeTime.setHours(closeH,closeM,0,0);
+  let text=`Open Hours: ${todayHours}`;
+  if(now<openTime){ text+=` — Opening Soon in ${Math.ceil((openTime-now)/60000)} min`; }
+  else if(now>closeTime){ text+=" — Closed for Today"; }
+  else if(now>closeTime-30*60000){ text+=" — Closing Soon"; }
+  hoursDisplay.textContent=text;
+}
+setInterval(updateParkStatus,30000);
+
+// Custom Messages
+const customMessages = [
+  { msg: "🏴‍☠️ Pirate Takeover lands in Mutiny Bay TODAY! Don’t miss the swashbuckling fun! 🎉", type: "info" },
+];
+function loadMessages(){
+  const container = $('customMessages');
+  container.innerHTML='';
+  customMessages.forEach(m=>{
+    const div=document.createElement('div');
+    div.className=`alert ${m.type}`;
+    div.innerHTML=`<span>${m.msg}</span><button class="close" onclick="this.parentElement.style.display='none'">×</button>`;
+    container.appendChild(div);
+  });
+}
+
+// Fetch helper
+async function fetchWithFallback(url){
+  const PROXIES=[u=>`https://corsproxy.io/?${encodeURIComponent(u)}`, u=>`https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`];
+  for(const proxy of PROXIES.concat(u=>u)){
+    try{
+      const finalUrl=typeof proxy==='function'?proxy(url):proxy;
+      const res=await fetch(finalUrl,{cache:'no-store'});
+      if(!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }catch(e){ console.warn("Fetch failed",e);}
+  }
+  throw new Error("All fetch attempts failed");
+}
+
+// Weather
+async function loadWeather(){
+  const weatherEl=$('weather'); const alertContainer=$('weatherAlertContainer'); alertContainer.innerHTML='';
+  try{
+    const js=await fetchWithFallback('https://api.open-meteo.com/v1/forecast?latitude=52.509&longitude=-1.884&current_weather=true&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,weathercode,precipitation_sum,windspeed_10m_max&timezone=auto');
+    const current=js.current_weather; const daily=js.daily;
+    const temp=current?.temperature??'N/A';
+    const windMph=((current?.windspeed??0)*0.621371).toFixed(1);
+    const code=current?.weathercode??0;
+    const icons={0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',51:'🌦️',53:'🌦️',55:'🌦️',61:'🌧️',63:'🌧️',65:'🌧️',80:'🌦️',81:'🌦️',82:'⛈️',95:'⛈️',96:'⛅',99:'⛈️'};
+    const high=daily?.temperature_2m_max[0]??'N/A';
+    const low=daily?.temperature_2m_min[0]??'N/A';
+    const sunrise=daily?.sunrise[0]??'N/A';
+    const sunset=daily?.sunset[0]??'N/A';
+    const precipitation=daily?.precipitation_sum[0]??0;
+    const windMax=daily?.windspeed_10m_max[0]??0;
+    weatherEl.innerHTML=`<h2>Weather</h2>
+      <div class="weather-details">
+        <div>Now: ${icons[code]||''} ${temp}°C</div>
+        <div>Wind: ${windMph} mph | Max: ${windMax} km/h</div>
+        <div>Precipitation: ${precipitation} mm</div>
+        <div>High / Low: ${high}°C / ${low}°C</div>
+        <div>Sunrise: ${new Date(sunrise).toLocaleTimeString()} | Sunset: ${new Date(sunset).toLocaleTimeString()}</div>
+      </div>`;
+    // Alerts
+    const alerts=[];
+    if(temp>=30) alerts.push({msg:"⚠️ High temperatures — rides may be unavailable.",type:"hot"});
+    if(temp<=2) alerts.push({msg:"❄️ Cold weather — some rides may be affected.",type:"cold"});
+    if(code>=51 && code<=82) alerts.push({msg:"🌧️ Rain expected — outdoor rides may be affected.",type:"rain"});
+    if(windMph>=25) alerts.push({msg:"💨 Strong winds — some rides may close.",type:"wind"});
+    if(code>=95) alerts.push({msg:"⛈️ Thunderstorm — rides temporarily unavailable.",type:"storm"});
+    alerts.forEach(a=>{
+      const div=document.createElement('div'); div.className=`alert ${a.type}`;
+      div.innerHTML=`<span>${a.msg}</span><button class="close" aria-label="Close alert" onclick="this.parentElement.style.display='none'">×</button>`;
+      alertContainer.appendChild(div);
+    });
+  }catch(e){ weatherEl.textContent='Unable to load weather'; }
+}
+
+// Refresh all
+let lastRideData=null;
+async function refreshAll(){
+  try{
+    const data=await fetchWithFallback('https://queue-times.com/parks/1/queue_times.json');
+    lastRideData=data; renderRides(data); await loadWeather();
+    $('lastUpdate').textContent='Last update: '+new Date().toLocaleTimeString();
+  }catch(e){ console.error(e); }
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  updateParkStatus();
+  loadMessages();
+  refreshAll();
+  setInterval(refreshAll,20000);
+  setInterval(updateParkStatus,30000);
+});
+</script>
+</body>
+</html>
